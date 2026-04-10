@@ -19,6 +19,7 @@
  */
 #include <stdint.h>
 #include "cpu.h"
+#include "atomic.h"
 #include "cpu-all.h"
 #include "tcg.h"
 #include "tcg-additional.h"
@@ -48,6 +49,7 @@ static void init_tcg()
     stcg.stw = __stw_mmu;
     stcg.stl = __stl_mmu;
     stcg.stq = __stq_mmu;
+    stcg.cpu_loop_exit_fn = cpu_loop_exit;
     tcg_attach(&stcg);
     set_temp_buf_offset(offsetof(CPUState, temp_buf));
     int i;
@@ -58,6 +60,10 @@ static void init_tcg()
     }
     set_tlb_entry_addr_rwu(offsetof(CPUTLBEntry, addr_read), offsetof(CPUTLBEntry, addr_write), offsetof(CPUTLBEntry, addend));
     set_sizeof_CPUTLBEntry(sizeof(CPUTLBEntry));
+    set_gen_counter_offsets(
+        offsetof(CPUState, tlb_local_generation),
+        offsetof(CPUState, atomic_memory_state),
+        offsetof(atomic_memory_state_t, tlb_global_generation));
     set_TARGET_PAGE_BITS(TARGET_PAGE_BITS);
     attach_malloc(tlib_malloc);
     attach_realloc(tlib_realloc);

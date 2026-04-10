@@ -22,6 +22,9 @@ extern unsigned int tlb_entry_addr_read;
 extern unsigned int tlb_entry_addr_write;
 extern unsigned int tlb_entry_addend;
 extern unsigned int sizeof_CPUTLBEntry;
+extern unsigned int tlb_local_generation_offset;
+extern unsigned int atomic_memory_state_offset;
+extern unsigned int tlb_global_generation_offset;
 
 /* XXX: make safe guess about sizes */
 #define MAX_OP_PER_INSTR 8192

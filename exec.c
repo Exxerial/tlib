@@ -1422,6 +1422,15 @@ void tlb_flush(CPUState *env, int flush_global, bool from_generated_code)
     env->tlb_flush_addr = -1;
     env->tlb_flush_mask = 0;
     tlb_flush_count++;
+
+    if(env->atomic_memory_state != NULL) {
+        /* Only increment global generation on sfence.vma (from_generated_code=true).
+         * Catch-up flushes (from_generated_code=false) just sync local to global. */
+        if(from_generated_code) {
+            __atomic_add_fetch(&env->atomic_memory_state->tlb_global_generation, 1, __ATOMIC_SEQ_CST);
+        }
+        env->tlb_local_generation = env->atomic_memory_state->tlb_global_generation;
+    }
 }
 
 static inline void tlb_flush_entry(CPUTLBEntry *tlb_entry, target_ulong addr)

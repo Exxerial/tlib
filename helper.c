@@ -214,4 +214,8 @@ void HELPER(on_interrupt_end_event)(uint64_t exception_index)
 void HELPER(tlb_flush)(CPUState *env)
 {
     tlb_flush(env, 1, true);
+    /* tb_flush removed: calling tb_flush() here frees JIT code while other
+     * harts may be executing from it, causing SIGSEGV. The pre-TB-entry
+     * generation check in cpu-exec.c handles cross-CPU TLB coherency
+     * by flushing TLB+TB at a safe point (before any TB execution). */
 }

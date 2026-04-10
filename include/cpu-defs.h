@@ -147,7 +147,8 @@ extern int CPUTLBEntry_wrong_size[sizeof(CPUTLBEntry) == (1 << CPU_TLB_ENTRY_BIT
     CPUTLBEntry tlb_table[NB_MMU_MODES][CPU_TLB_SIZE];                \
     target_phys_addr_t iotlb[NB_MMU_MODES][CPU_TLB_SIZE];             \
     target_ulong tlb_flush_addr;                                      \
-    target_ulong tlb_flush_mask;
+    target_ulong tlb_flush_mask;                                      \
+    volatile uint64_t tlb_local_generation;
 
 typedef struct CPUBreakpoint {
     target_ulong pc;

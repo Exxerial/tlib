@@ -101,11 +101,21 @@ unsigned int tlb_entry_addr_read;
 unsigned int tlb_entry_addr_write;
 unsigned int tlb_entry_addend;
 unsigned int sizeof_CPUTLBEntry;
+unsigned int tlb_local_generation_offset;
+unsigned int atomic_memory_state_offset;
+unsigned int tlb_global_generation_offset;
 int TARGET_PAGE_BITS;
 
 void set_TARGET_PAGE_BITS(int val)
 {
     TARGET_PAGE_BITS = val;
+}
+
+void set_gen_counter_offsets(unsigned int local_gen, unsigned int ams_ptr, unsigned int global_gen)
+{
+    tlb_local_generation_offset = local_gen;
+    atomic_memory_state_offset = ams_ptr;
+    tlb_global_generation_offset = global_gen;
 }
 
 void set_sizeof_CPUTLBEntry(unsigned int sz)

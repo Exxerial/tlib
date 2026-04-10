@@ -36,6 +36,8 @@ typedef struct atomic_memory_state_t {
     pthread_mutex_t global_mutex;
     pthread_cond_t global_cond;
 
+    volatile uint64_t tlb_global_generation;
+
 } atomic_memory_state_t;
 
 bool are_multiple_cpus_registered();

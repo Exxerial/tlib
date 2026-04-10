@@ -74,6 +74,7 @@ static void initialize_atomic_memory_state(atomic_memory_state_t *sm)
         }
 
         sm->are_reservations_valid = 1;
+        sm->tlb_global_generation = 0;
     }
 }
 
