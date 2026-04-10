@@ -444,6 +444,17 @@ int cpu_exec(CPUState *env)
                     cpu_loop_exit_without_hook(env);
                 }
 
+                /* Pre-TB-entry TLB generation check: detect if another hart
+                 * did sfence.vma since our last check. If so, flush our TLB+TB
+                 * BEFORE executing any TB — prevents stale addend in JIT code. */
+                if(env->atomic_memory_state != NULL &&
+                   env->tlb_local_generation != env->atomic_memory_state->tlb_global_generation) {
+                    tlb_flush(env, 1, false);  /* flush TLB to force slow path on next access */
+                    memset(env->tb_jmp_cache, 0, TB_JMP_CACHE_SIZE * sizeof(void *));  /* safe: invalidate jump cache without freeing JIT code */
+                    env->tlb_local_generation = env->atomic_memory_state->tlb_global_generation;
+                    next_tb = 0;  /* force fresh TB lookup */
+                }
+
                 tb = tb_find_fast(env);
                 /* Note: we do it here to avoid a gcc bug on Mac OS X when
                    doing it in tb_find_slow */

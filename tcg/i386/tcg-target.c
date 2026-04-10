@@ -999,6 +999,51 @@ static inline void tcg_out_tlb_load(TCGContext *s, int addrlo_idx, int mem_index
 {
     const int addrlo = args[addrlo_idx];
 
+
+    /* TLB generation counter check (x86-64 only).
+     * Detects stale TLB entries after sfence.vma on another hart.
+     * Uses R11 as scratch (caller-saved, not live at this point).
+     * On mismatch, calls cpu_loop_exit(env) which is noreturn. */
+#if TCG_TARGET_REG_BITS == 64
+    {
+        uint8_t *skip_gen_ptr;
+
+        /* R11 = env->atomic_memory_state */
+        tcg_out_modrm_offset(s, OPC_MOVL_GvEv + P_REXW, TCG_REG_R11,
+                             TCG_AREG0, atomic_memory_state_offset);
+
+        /* test R11, R11 (NULL check for single-core case) */
+        tcg_out_modrm(s, OPC_TESTL + P_REXW, TCG_REG_R11, TCG_REG_R11);
+
+        /* jz skip_gen_check -- no AMS means single-core, skip */
+        tcg_out8(s, OPC_JCC_short + JCC_JE);
+        skip_gen_ptr = s->code_ptr;
+        s->code_ptr++;
+
+        /* R11 = ams->tlb_global_generation */
+        tcg_out_modrm_offset(s, OPC_MOVL_GvEv + P_REXW, TCG_REG_R11,
+                             TCG_REG_R11, tlb_global_generation_offset);
+
+        /* cmp R11, [env + tlb_local_generation_offset] */
+        tcg_out_modrm_offset(s, OPC_CMP_GvEv + P_REXW, TCG_REG_R11,
+                             TCG_AREG0, tlb_local_generation_offset);
+
+        /* je skip_gen_check -- generations match, TLB is fresh */
+        tcg_out8(s, OPC_JCC_short + JCC_JE);
+        *skip_gen_ptr = s->code_ptr - skip_gen_ptr - 1;
+        skip_gen_ptr = s->code_ptr;
+        s->code_ptr++;
+
+        /* Generation mismatch -- stale TLB. Exit to main loop.
+         * cpu_loop_exit(env) is noreturn (longjmp). */
+        tcg_out_mov(s, TCG_TYPE_PTR, tcg_target_call_iarg_regs[0], TCG_AREG0);
+        tcg_out_calli(s, (tcg_target_long)tcg->cpu_loop_exit_fn);
+
+        /* skip_gen_check: patch both jz and je to land here */
+        *skip_gen_ptr = s->code_ptr - skip_gen_ptr - 1;
+    }
+#endif
+
     tgen_arithi(s, ARITH_AND + rexw, r0, TARGET_PAGE_MASK | ((1 << s_bits) - 1), 0);
     tgen_arithi(s, ARITH_AND + rexw, r1, (CPU_TLB_SIZE - 1) << CPU_TLB_ENTRY_BITS, 0);
 

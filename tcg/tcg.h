@@ -585,6 +585,7 @@ typedef struct tcg_t {
     void *stw;
     void *stl;
     void *stq;
+    void *cpu_loop_exit_fn;
     DisasContextBase *disas_context;
 } tcg_t;
 

@@ -205,6 +205,11 @@ redo:
             }
 #endif
             addend = cpu->tlb_table[mmu_idx][index].addend;
+            /* Safety net: catch stale TLB after cross-hart sfence.vma */
+            if(cpu->atomic_memory_state != NULL &&
+               cpu->tlb_local_generation != cpu->atomic_memory_state->tlb_global_generation) {
+                cpu_loop_exit(cpu);
+            }
             res = glue(glue(ld, USUFFIX), _raw)((uint8_t *)(uintptr_t)(addr + addend));
             if(unlikely(cpu->tlib_is_on_memory_access_enabled != 0)) {
                 tlib_assert(sizeof(res) <= sizeof(uint64_t));
@@ -419,6 +424,11 @@ redo:
 #endif
 
             addend = cpu->tlb_table[mmu_idx][index].addend;
+            /* Safety net: catch stale TLB after cross-hart sfence.vma */
+            if(cpu->atomic_memory_state != NULL &&
+               cpu->tlb_local_generation != cpu->atomic_memory_state->tlb_global_generation) {
+                cpu_loop_exit(cpu);
+            }
             glue(glue(st, SUFFIX), _raw)((uint8_t *)(uintptr_t)(addr + addend), val);
             if(unlikely(cpu->tlib_is_on_memory_access_enabled != 0)) {
                 tlib_assert(sizeof(val) <= sizeof(uint64_t));
